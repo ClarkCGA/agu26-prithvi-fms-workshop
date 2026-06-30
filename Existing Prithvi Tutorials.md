@@ -11,6 +11,7 @@
 - [Prithvi WxC Input Data](https://github.com/NASA-IMPACT/Prithvi-WxC/blob/main/examples/Prithvi-WxC_input_data.ipynb)
 - [Prithvi WxC Inference](https://github.com/NASA-IMPACT/Prithvi-WxC/blob/main/examples/PrithviWxC_inference.ipynb)
 - [Prithvi WxC Rollout](https://github.com/NASA-IMPACT/Prithvi-WxC/blob/main/examples/PrithviWxC_rollout.ipynb)
+- [Terra Torch WxC Examples](https://github.com/torchgeo/terratorch/tree/main/examples/weather_climate)
 
 ## ESRI
 
