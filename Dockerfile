@@ -24,7 +24,7 @@ ARG MAMBA_DOCKERFILE_ACTIVATE=1
 RUN python -c "import peft, terratorch, torch; assert torch.version.cuda == '12.9'"
 
 USER root
-RUN mkdir -p /workspace/course/data /workspace/course/outputs \
+RUN mkdir -p /workspace/course/outputs \
       /home/mambauser/.cache/huggingface /home/mambauser/.cache/matplotlib \
     && chown -R $MAMBA_USER:$MAMBA_USER /workspace /home/mambauser/.cache
 

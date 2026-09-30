@@ -1,5 +1,13 @@
 # Existing Prithvi Tutorials
 
+## Course notebooks
+
+- [Prithvi-EO data loading and four fine-tuning strategies](notebooks/01_prithvi_eo_finetuning.ipynb)
+- [Custom-dataset embedding generation and GELOS](notebooks/02_prithvi_eo_embeddings.ipynb)
+- [Instructor guide and slide mapping](docs/course_outline.md)
+
+## External resources
+
 - [IBM-NASA Prithvi Models Family](https://huggingface.co/ibm-nasa-geospatial)
 - [Prithvi Exploration Notebook (NASA IMPACT)](https://github.com/NASA-IMPACT/hls-foundation-os/blob/main/exploration.ipynb)
 - [Fine-tuning Prithvi via TerraTorch](https://github.com/blumenstiel/TerraTorch-Examples)

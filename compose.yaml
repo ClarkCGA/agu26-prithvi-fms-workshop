@@ -18,12 +18,11 @@ services:
     volumes:
       - notebooks:/workspace/course/notebooks
       - configs:/workspace/course/configs
-      - data:/workspace/course/data
+      - ../../_output/prithvi-eo-course:/_output/prithvi-eo-course:ro
       - outputs:/workspace/course/outputs
-      - huggingface:/home/course/.cache/huggingface
+      - huggingface:/home/mambauser/.cache/huggingface
 volumes:
   notebooks:
   configs:
-  data:
   outputs:
   huggingface:
