@@ -59,12 +59,12 @@ docker compose exec course python -c "import torch; print(torch.__version__, tor
 
 ## Data and outputs
 
-Compose persists notebooks, configs, data, outputs, and the Hugging Face cache in named volumes. Model weights and datasets are downloaded at runtime and are not baked into the image.
+Compose persists notebooks, configs, outputs, and the Hugging Face cache in named volumes. The host dataset at `../../_output/prithvi-eo-course` is mounted read-only into the container; model weights are downloaded at runtime and are not baked into the image.
 
 The supplied configs expect this container path layout:
 
 ```text
-/workspace/course/data/hls_burn_scars/
+/_output/prithvi-eo-course/hls_burn_scars/
 ├── data/
 └── splits/
     ├── train.txt

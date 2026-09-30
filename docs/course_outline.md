@@ -23,7 +23,7 @@ By the end, learners should be able to:
 The configs expect the HLS Burn Scars example at:
 
 ```text
-data/hls_burn_scars/
+../../_output/prithvi-eo-course/hls_burn_scars/
 ├── data/                 # *_merged.tif and matching *.mask.tif files
 └── splits/
     ├── train.txt
