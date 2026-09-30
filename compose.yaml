@@ -1,0 +1,29 @@
+name: prithvi-course
+services:
+  course:
+    image: prithvi-eo-course:0.1.0
+    platform: linux/amd64
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:8888:8888"
+    shm_size: 2gb
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${PRITHVI_GPU_DEVICE:-0}"]
+              capabilities: [gpu]
+    volumes:
+      - notebooks:/workspace/course/notebooks
+      - configs:/workspace/course/configs
+      - data:/workspace/course/data
+      - outputs:/workspace/course/outputs
+      - huggingface:/home/course/.cache/huggingface
+volumes:
+  notebooks:
+  configs:
+  data:
+  outputs:
+  huggingface:

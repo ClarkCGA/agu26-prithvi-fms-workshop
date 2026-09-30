@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+.mamba/
+envs/
+data/
+outputs/
+*.egg-info/
+*.tar
+*.tar.sha256
+exported-notebooks/
+exported-outputs/
