@@ -20,6 +20,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+import rasterio
 import torch
 import torch.nn.functional as functional
 import yaml
@@ -109,9 +110,9 @@ class PathCheck:
 
 
 def find_project_root(start: str | Path | None = None) -> Path:
-    """Return an explicit root, or the directory containing this module."""
+    """Return an explicit root, or the repository root containing ``utils/``."""
 
-    return Path(start).expanduser().resolve() if start else Path(__file__).resolve().parent
+    return Path(start).expanduser().resolve() if start else Path(__file__).resolve().parents[1]
 
 
 def strategy_config_paths(root: str | Path | None = None) -> "OrderedDict[str, Path]":
@@ -232,7 +233,7 @@ def config_excerpt(config: Mapping[str, Any]) -> str:
     return yaml.safe_dump(excerpt, sort_keys=False)
 
 
-def set_reproducibility(seed: int = 42, deterministic: bool = False) -> None:
+def set_reproducibility(seed: int = 42) -> None:
     """Seed Python, NumPy, and PyTorch."""
 
     os.environ.setdefault("PYTHONHASHSEED", str(seed))
@@ -241,8 +242,6 @@ def set_reproducibility(seed: int = 42, deterministic: bool = False) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-    if deterministic:
-        torch.use_deterministic_algorithms(True, warn_only=True)
 
 
 def device_summary() -> dict[str, Any]:
@@ -259,12 +258,10 @@ def device_summary() -> dict[str, Any]:
     return {"device": "cpu", "cuda": False}
 
 
-def instantiate_model(config: Mapping[str, Any], *, pretrained: bool | None = None) -> Any:
+def instantiate_model(config: Mapping[str, Any]) -> Any:
     """Construct the configured TerraTorch task without creating a Trainer."""
 
     model_spec = deepcopy(config["model"])
-    if pretrained is not None:
-        model_spec["init_args"]["model_args"]["backbone_pretrained"] = pretrained
     parser = ArgumentParser(exit_on_error=False)
     parser.add_subclass_arguments(LightningModule, "model", required=True)
     parsed = parser.parse_object({"model": model_spec})
@@ -510,7 +507,6 @@ def collect_experiment_summaries(
     selection: str | Sequence[str] = "all",
     *,
     root: str | Path | None = None,
-    parameter_summary_path: str | Path | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, list[dict[str, float]]]]]:
     """Collect available results for one strategy or all four, skipping missing runs."""
 
@@ -520,8 +516,7 @@ def collect_experiment_summaries(
     selected = list(STRATEGY_CONFIGS) if selection == "all" else (
         [selection] if isinstance(selection, str) else list(selection)
     )
-    parameter_path = Path(parameter_summary_path or project_root / "results" / "parameter_counts.json")
-    parameter_summaries = load_parameter_summaries(parameter_path)
+    parameter_summaries = load_parameter_summaries(project_root / "results" / "parameter_counts.json")
     summaries: list[dict[str, Any]] = []
     curves: dict[str, dict[str, list[dict[str, float]]]] = {}
     for strategy in selected:
@@ -669,7 +664,8 @@ def evaluate_checkpoint(
     confusion = torch.zeros((2, 2), dtype=torch.int64)
     loss_sum = 0.0
     valid_pixel_count = 0
-    torch.cuda.reset_peak_memory_stats() if selected_device.startswith("cuda") else None
+    if selected_device.startswith("cuda"):
+        torch.cuda.reset_peak_memory_stats()
     started = time.perf_counter()
     evaluated_batches = 0
     with torch.inference_mode():
@@ -745,7 +741,6 @@ def predict_sample(task: Any, datamodule: Any, sample: Mapping[str, Any], device
         output = task(batch["image"])
         logits = output.output if hasattr(output, "output") else output
     return logits.argmax(dim=1)[0].detach().cpu().numpy()
-
 
 
 # ---------------------------------------------------------------------------
@@ -841,9 +836,47 @@ def load_embeddings(
     """Load a TerraTorch joined Parquet file and validate its vector schema."""
 
     table = pd.read_parquet(path)
-    _ = table[id_column]
+    if id_column not in table.columns:
+        raise KeyError(f"Embedding table has no {id_column!r} column")
     matrix = validate_embedding_matrix(np.stack(table[embedding_column].map(np.asarray)))
     return table, matrix
+
+
+def burn_fraction_metadata(
+    file_ids: Sequence[str],
+    data_root: str | Path,
+    crop_size: tuple[int, int],
+    *,
+    image_suffix: str = "_merged",
+    mask_suffix: str = ".mask.tif",
+    ignore_index: int = -1,
+) -> pd.DataFrame:
+    """Measure the burned share of each chip's reference mask in the model's centre crop.
+
+    ``file_ids`` are TerraTorch's embedding identifiers (image stems such as
+    ``..._merged``); each is matched to ``<stem without image_suffix><mask_suffix>``
+    anywhere below ``data_root``. The crop matches Albumentations ``CenterCrop``,
+    so the fraction describes exactly the pixels that produced each embedding.
+    Ignored pixels are excluded.
+    """
+
+    masks = {path.name.removesuffix(mask_suffix): path for path in Path(data_root).glob(f"**/*{mask_suffix}")}
+    height, width = crop_size
+    rows = []
+    for file_id in file_ids:
+        mask_path = masks[Path(str(file_id)).name.removesuffix(image_suffix)]
+        with rasterio.open(mask_path) as source:
+            mask = source.read(1)
+        top, left = (mask.shape[0] - height) // 2, (mask.shape[1] - width) // 2
+        crop = mask[top:top + height, left:left + width]
+        valid = crop != ignore_index
+        valid_count = int(valid.sum())
+        rows.append({
+            "file_id": file_id,
+            "valid_pixels": valid_count,
+            "burn_fraction": float((crop[valid] == 1).mean()) if valid_count else np.nan,
+        })
+    return pd.DataFrame(rows)
 
 
 def summarize_embeddings(matrix: Any) -> dict[str, Any]:
@@ -854,7 +887,6 @@ def summarize_embeddings(matrix: Any) -> dict[str, Any]:
     return {
         "number_of_images": int(array.shape[0]),
         "embedding_dimensions": int(array.shape[1]),
-        "matrix_shape": tuple(map(int, array.shape)),
         "minimum_value": float(array.min()),
         "maximum_value": float(array.max()),
         "mean_value": float(array.mean()),

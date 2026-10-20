@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import ListedColormap
 
-from utils import STRATEGY_LABELS, TSNEResult, rgb_from_sample, validate_embedding_matrix
+from utils.utils import STRATEGY_LABELS, TSNEResult, rgb_from_sample
 
 
 def save_figure(figure: Any, path: str | Path, *, dpi: int = 160) -> Path:
@@ -249,55 +249,12 @@ def plot_efficiency_tradeoff(
     return figure
 
 
-def plot_embedding_heatmap(
-    matrix: Any,
-    *,
-    sample_labels: Sequence[str] | None = None,
-    max_samples: int = 30,
-    max_dimensions: int = 128,
-    title: str = "Prithvi-EO embedding values",
-) -> Any:
-    """Plot a legible subset of images × learned embedding dimensions."""
-
-    array = validate_embedding_matrix(matrix)
-    if max_samples < 1 or max_dimensions < 1:
-        raise ValueError("max_samples and max_dimensions must be positive")
-    row_indices = np.linspace(0, array.shape[0] - 1, min(max_samples, array.shape[0]), dtype=int)
-    column_indices = np.linspace(0, array.shape[1] - 1, min(max_dimensions, array.shape[1]), dtype=int)
-    subset = array[np.ix_(row_indices, column_indices)]
-    limit = float(np.percentile(np.abs(subset), 99))
-    limit = limit if limit > 0 else 1.0
-    figure, axis = plt.subplots(figsize=(12, max(4, 0.22 * len(row_indices))))
-    image = axis.imshow(
-        subset,
-        aspect="auto",
-        cmap="coolwarm",
-        vmin=-limit,
-        vmax=limit,
-        interpolation="nearest",
-    )
-    axis.set_title(title)
-    axis.set_xlabel("Sampled embedding dimension")
-    axis.set_ylabel("Satellite image")
-    tick_positions = np.linspace(0, len(column_indices) - 1, min(9, len(column_indices)), dtype=int)
-    axis.set_xticks(tick_positions, [str(column_indices[position]) for position in tick_positions])
-    if sample_labels is not None:
-        if len(sample_labels) != array.shape[0]:
-            raise ValueError("sample_labels length must match the number of embedding rows")
-        labels = [Path(str(sample_labels[index])).name[:28] for index in row_indices]
-        axis.set_yticks(range(len(row_indices)), labels, fontsize=7)
-    else:
-        axis.set_yticks(range(len(row_indices)), [str(index) for index in row_indices], fontsize=7)
-    figure.colorbar(image, ax=axis, label="Embedding value", fraction=0.025, pad=0.02)
-    figure.tight_layout()
-    return figure
-
-
 def plot_tsne(
     result: TSNEResult | Any,
     *,
     metadata: Any | None = None,
     color_by: str | None = None,
+    cmap: str = "viridis",
     title: str = "t-SNE projection of Prithvi-EO embeddings",
 ) -> Any:
     """Plot one point per image, optionally colored by genuine sample metadata."""
@@ -331,10 +288,10 @@ def plot_tsne(
                 coordinates[:, 0],
                 coordinates[:, 1],
                 c=values,
-                cmap="viridis",
+                cmap=cmap,
                 s=36,
-                alpha=0.85,
-                edgecolor="white",
+                alpha=0.9,
+                edgecolor="#6b7280",
                 linewidth=0.3,
             )
             figure.colorbar(points, ax=axis, label=color_by)
