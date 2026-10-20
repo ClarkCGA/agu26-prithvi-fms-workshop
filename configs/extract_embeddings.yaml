@@ -2,6 +2,9 @@
 # Run from the repository root:
 #   terratorch predict -c configs/extract_embeddings.yaml
 seed_everything: 42
+# The TerraTorch CLI always attaches its prediction writer, which needs an output
+# directory even though EmbeddingGenerationTask writes its own Parquet files.
+predict_output_dir: outputs/embeddings
 
 trainer:
   accelerator: auto
@@ -9,6 +12,8 @@ trainer:
   precision: 16-mixed
   logger: false
   enable_checkpointing: false
+  # TerraTorch saves resolved-config snapshots here; without it they land in the repo root.
+  default_root_dir: outputs/embeddings
 
 data:
   class_path: terratorch.datamodules.GenericNonGeoSegmentationDataModule
@@ -26,7 +31,9 @@ data:
     stds: [0.0226913557, 0.0268075602, 0.0400410984, 0.0779173242, 0.0870873884, 0.0724197948]
     no_data_replace: 0
     check_stackability: false
-    return_georeference: true
+    # Chips span several UTM zones, so a single georeferenced table is not
+    # meaningful; file_id keeps each vector linked to its source chip.
+    return_georeference: false
     test_transform:
       - class_path: albumentations.CenterCrop
         init_args: {height: 224, width: 224}
