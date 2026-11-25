@@ -1,7 +1,0 @@
-Sphinx ~= 7.0
-graphviz
-mkdocs
-sphinx-rtd-theme
-sphinxcontrib-napoleon
-
-pytools >= 2016.2.1

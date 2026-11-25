@@ -1,6 +1,6 @@
 [build-system]
-build-backend = "flit_core.buildapi"
-requires = ["flit_core >=3.8.0,<4"]
+build-backend = "setuptools.build_meta"
+requires = ["setuptools >=61"]
 
 [project]
 name = "PrithviWxC"
@@ -17,7 +17,8 @@ authors = [
 classifiers = [
 ]
 requires-python = ">=3.10"
-dynamic = ["version", "description"]
+description = "Prithvi-WxC - Weather and climate foundational model."
+dynamic = ["version"]
 dependencies = [
     "h5py ~= 3.3",
     "numpy",
@@ -51,3 +52,16 @@ select = [
     "B",
     "I",
 ]
+
+[tool.setuptools]
+package-dir = {"" = "prithvi-wxc"}
+
+[tool.setuptools.packages.find]
+where = ["prithvi-wxc"]
+include = ["PrithviWxC*"]
+
+[tool.setuptools.package-data]
+"PrithviWxC.config_files" = ["*.yaml"]
+
+[tool.setuptools.dynamic]
+version = {attr = "PrithviWxC.__version__"}
