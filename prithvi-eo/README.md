@@ -1,38 +1,62 @@
-# Prithvi-EO Geospatial Foundation Model Tutorials
+# Prithvi-EO tutorials
 
-Hands-on Prithvi-EO tutorials to showcase strategies for adapting Prithvi-EO pretrained weights or extracting embeddings from them. 
+This project demonstrates two uses of the pretrained Prithvi-EO-2.0 300M
+geospatial foundation model: adapting it to pixel-level burn-scar mapping and
+extracting representations from satellite imagery.
 
-| Notebook | What you will do |
-|---|---|
-| [01 · Fine-tune Prithvi-EO](notebooks/01_prithvi_eo_finetuning.ipynb) | Load EO imagery, instantiate pretrained 300M, compare linear probing, frozen encoder, LoRA, and full fine-tuning, evaluate and export a GeoTIFF |
-| [02 · Generate embeddings](notebooks/02_prithvi_eo_embeddings.ipynb) | Visualize multispectral input, export and validate pooled embeddings, and explore local structure with a t-SNE coloured by each chip's burn fraction |
+## Model and architecture
 
-The notebooks call TerraTorch's YAML-driven CLI directly. Shared code is split
-by responsibility: [`utils/utils.py`](utils/utils.py) contains small data, saved-result,
-metric, and numerical helpers, while [`utils/plot.py`](utils/plot.py) contains figures.
+The tutorials use the base pretrained Prithvi-EO-2.0 300M Vision Transformer.
+Inputs are six Harmonized Landsat and Sentinel (HLS) surface-reflectance bands
+in the checkpoint's expected order: blue, green, red, narrow near-infrared,
+shortwave infrared 1, and shortwave infrared 2. Each example uses a normalized
+224 × 224 crop. The ViT divides it into 16 × 16 patches, producing a 14 × 14
+grid of patch tokens plus a CLS token. The final encoder representation has
+1024 features per token.
 
-## Run with pixi
+For segmentation, the final patch tokens are reshaped back to a feature grid
+and passed through a task-specific decoder and pixel-classification head. The
+notebook compares four ways to adapt the model: a linear probe, a frozen
+encoder with a trained decoder, LoRA adapters, and full fine-tuning. For
+embeddings, the pretrained encoder is used without a segmentation decoder;
+token features can be examined individually or mean-pooled into one vector per
+image.
 
-The reproducible environment is managed with [pixi](https://pixi.sh): the repository-level [`pixi.toml`](../pixi.toml) pins every conda-forge package (including a CUDA 12.9-built PyTorch), and `pixi install` resolves them into a hash-locked `pixi.lock` so every learner gets identical packages.
-
-```bash
-pixi install
-pixi run lab
+```mermaid
+flowchart LR
+    A["HLS image<br/>6 bands × 224 × 224"] --> B["Normalize and split<br/>into 16 × 16 patches"]
+    B --> C["Prithvi-EO-2.0 300M<br/>ViT encoder × 24"]
+    C --> D["Final tokens<br/>CLS + 196 patch tokens<br/>1024 features each"]
+    D --> E["Drop CLS; reshape patch tokens<br/>14 × 14 feature grid"]
+    E --> F["FCN decoder<br/>128 channels, 4 convolutions"]
+    F --> G["Segmentation head<br/>unburned / burn scar"]
+    D --> H["CLS, patch, or mean-pooled<br/>image embeddings"]
 ```
 
-Open the printed Jupyter URL at `http://127.0.0.1:8888`. A GPU run needs a host NVIDIA driver compatible with CUDA 12.9; CPU-only machines can still install and run everything, but 300M training is much slower.
+In the linear-probe experiment, the encoder stays frozen and the segmentation
+readout is a single 1 × 1 classifier. The frozen-encoder experiment trains the
+decoder and head while keeping the pretrained encoder fixed. LoRA trains
+adapter parameters alongside the decoder and head; full fine-tuning updates
+the entire model.
 
-The public example uses the [HLS Burn Scars dataset](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars), stored under `data/hls_burn_scars` in the project. Notebook 01 includes instructions to download and prepare the data and split manifests.
+## Notebooks
 
+### [01 · Adapt Prithvi-EO for burn-scar mapping](notebooks/01_prithvi_eo_finetuning.ipynb)
 
-The lesson uses a pinned **base Prithvi-EO-2.0-300M**, six reflectance bands, and deterministic 224×224 center crops. Training defaults to one epoch on a small subset. This demonstrates execution, not converged accuracy. A larger experiment needs validation-based tuning, full coverage, appropriate augmentation, and application-specific generalization checks. TL/600M and alternative task families are linked extensions.
+Prepare the public HLS Burn Scars dataset and train a two-class segmentation
+model with the four adaptation strategies above. Compare trainable parameter
+counts, validation metrics, predictions, and training cost; the notebook also
+demonstrates exporting a georeferenced prediction.
 
-## Development checks
+### [02 · Explore Prithvi-EO embeddings](notebooks/02_prithvi_eo_embeddings.ipynb)
 
-```bash
-pixi run test
-```
+Visualize the multispectral input, extract mean-pooled image embeddings, and
+inspect CLS-token and patch-token representations. The notebook validates the
+exported features and uses t-SNE to explore how representations relate to
+burned-area fractions.
 
-Tests use reduced real Prithvi layers for fast CPU checks of gradient updates, serialization, raster handling, metrics, and embedding provenance. They do not measure pretrained accuracy. See the validation notes for notebook execution checks and limitations.
+## References
 
-Data/model attribution: [HLS Burn Scars (CC BY 4.0)](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars), [Prithvi-EO](https://github.com/NASA-IMPACT/Prithvi-EO-2.0), [TerraTorch](https://github.com/IBM/terratorch), and [PEFT study and revised dataset splits](https://github.com/IBM/peft-geofm). Preserve these citations when reusing course material and data.
+- [Prithvi-EO-2.0](https://github.com/NASA-IMPACT/Prithvi-EO-2.0)
+- [TerraTorch](https://github.com/IBM/terratorch)
+- [HLS Burn Scars dataset (CC BY 4.0)](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars)
