@@ -1,6 +1,6 @@
-# Prithvi foundation-model tutorials
+# Prithvi-EO Geospatial Foundation Model Tutorials
 
-Hands-on Prithvi-EO lessons following the course's task → data → encoder → adaptation → deployment workflow.
+Hands-on Prithvi-EO tutorials to showcase strategies for adapting Prithvi-EO pretrained weights or extracting embeddings from them. 
 
 | Notebook | What you will do |
 |---|---|
