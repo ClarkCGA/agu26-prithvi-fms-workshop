@@ -22,22 +22,13 @@ pixi run lab
 
 Open the printed Jupyter URL at `http://127.0.0.1:8888`. A GPU run needs a host NVIDIA driver compatible with CUDA 12.9; CPU-only machines can still install and run everything, but 300M training is much slower.
 
-The public example uses the [HLS Burn Scars dataset](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars) stored at `../../_output/prithvi-eo-course/hls_burn_scars`, referenced directly from that path by the notebooks and configs.
+The public example uses the [HLS Burn Scars dataset](https://huggingface.co/datasets/ibm-nasa-geospatial/hls_burn_scars), stored under `data/hls_burn_scars` in the project. Notebook 01 includes instructions to download and prepare the data and split manifests.
 
 ## Use your own data
 
 Change `DATA_SOURCE` to `custom`, set `CUSTOM_MANIFEST`, and configure `Preprocessing`. Start from the [supervised manifest](examples/supervised_manifest.jsonl) or [unlabeled manifest](examples/embedding_manifest.jsonl); both contain placeholder paths. The [data contract](docs/data_contract.md) explains bands, scaling, alignment, labels, cloud/nodata masks, and independent splits.
 
 The lesson uses a pinned **base Prithvi-EO-2.0-300M**, six reflectance bands, and deterministic 224×224 center crops. Training defaults to one epoch on a small subset. This demonstrates execution, not converged accuracy. A larger experiment needs validation-based tuning, full coverage, appropriate augmentation, and application-specific generalization checks. TL/600M and alternative task families are linked extensions.
-
-## Course materials
-
-- [Instructor guide, slide mapping, and further examples](docs/course_outline.md)
-- [Existing Prithvi and WxC resources](Existing%20Prithvi%20Tutorials.md)
-- [Shared, inspectable implementation](prithvi_course/)
-- [Validation details](docs/validation.md)
-
-There is no editable slide deck in this checkout. The instructor guide provides links to insert into your deck.
 
 ## Development checks
 
