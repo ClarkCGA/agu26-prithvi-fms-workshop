@@ -2,9 +2,8 @@
 
 ## Course notebooks
 
-- [Prithvi-EO data loading and four fine-tuning strategies](notebooks/01_prithvi_eo_finetuning.ipynb)
-- [Custom-dataset embedding generation and GELOS](notebooks/02_prithvi_eo_embeddings.ipynb)
-- [Instructor guide and slide mapping](docs/course_outline.md)
+- [Prithvi-EO data loading and four fine-tuning strategies](prithvi-eo/notebooks/01_prithvi_eo_finetuning.ipynb)
+- [Custom-dataset embedding generation and GELOS](prithvi-eo/notebooks/02_prithvi_eo_embeddings.ipynb)
 
 ## External resources
 
