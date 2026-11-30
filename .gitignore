@@ -10,4 +10,3 @@ outputs/
 *.tar.sha256
 exported-notebooks/
 exported-outputs/
-results/
