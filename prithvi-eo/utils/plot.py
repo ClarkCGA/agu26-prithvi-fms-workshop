@@ -160,12 +160,12 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
             if points:
                 found = True
                 axis.plot(
-                    [point["step"] for point in points],
+                    range(1, len(points) + 1),
                     [point["value"] for point in points],
                     label=label,
                 )
             axis.set_title(f"{split.title()} loss")
-            axis.set_xlabel("logged training step")
+            axis.set_xlabel("epoch")
             axis.set_ylabel("cross-entropy")
             axis.grid(alpha=0.25)
     if found:
