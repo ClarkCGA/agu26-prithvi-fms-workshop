@@ -6,9 +6,8 @@ folder so its notebooks, README, and model-specific code stay together.
 
 ## Model areas
 
-- [Prithvi WxC](prithvi-wxc/README.md) — weather and climate model overview,
-  setup instructions, and two hands-on demo notebooks for inference and
-  rollout forecasting.
+- [Prithvi WxC](prithvi-wxc/README.md) — weather and climate model overview
+  and two hands-on demo notebooks for inference and rollout forecasting.
 - [Prithvi EO](prithvi-eo/README.md) — Earth-observation tutorials for
   burn-scar mapping and embeddings.
 
@@ -34,25 +33,19 @@ folder so its notebooks, README, and model-specific code stay together.
 └── README.md
 ```
 
-The root `pixi.toml` defines one shared environment for all tutorials, and
-`pixi.lock` pins it. See each model-area README for tutorial-specific
-instructions.
+## Requirements
 
-## Run the Prithvi-EO notebooks
+You need [Pixi](https://pixi.sh) to run the tutorials. If you don't have it,
+follow the [Pixi installation guide](https://pixi.sh/latest/installation/).
 
-The tutorials use [Pixi](https://pixi.sh) to install the pinned project
-environment and launch JupyterLab.
+## Set up the environment
 
-From the repository root, run:
+The EO and WxC tutorials share one environment, defined in `pixi.toml` and
+pinned in `pixi.lock`. From the repository root, run:
 
 ```bash
 pixi install
-pixi run lab
 ```
-
-Open the Jupyter URL printed in the terminal, then open a notebook under
-`prithvi-eo/notebooks/`. Notebook 01 explains how to download and prepare the
-HLS Burn Scars dataset before running the examples.
 
 ### Supported systems
 
@@ -66,9 +59,47 @@ Pixi selects the right platform for your machine. Linux and Windows require an
 NVIDIA driver that supports CUDA 12.9 or newer; machines without an NVIDIA GPU
 and Intel Macs are not supported.
 
-The notebooks use the GPU automatically (CUDA, then MPS, then CPU). Peak GPU
-memory is reported on CUDA only.
+The notebooks use the GPU automatically (CUDA, then MPS, then CPU).
 
-The macOS environment has been tested by running both notebooks on Apple
-silicon. The Windows environment resolves but has not yet been tested on a
-Windows machine.
+On Apple silicon, both EO notebooks have been run without full training, and
+the WxC model has been run with random weights. The Windows environment
+resolves but has not yet been tested on a Windows machine.
+
+## Run the notebooks
+
+From the repository root, start JupyterLab:
+
+```bash
+pixi run lab
+```
+
+Open the Jupyter URL printed in the terminal, then open a notebook from one of
+the folders below.
+
+### Prithvi EO
+
+Notebooks are in `prithvi-eo/notebooks/`:
+
+1. [Fine-tuning](prithvi-eo/notebooks/01_prithvi_eo_finetuning.ipynb) adapts
+   the model to burn-scar mapping.
+2. [Embeddings](prithvi-eo/notebooks/02_prithvi_eo_embeddings.ipynb) extracts
+   and explores image embeddings.
+
+Both use the HLS Burn Scars dataset (about 2.65 GB compressed). Follow the
+download steps at the start of notebook 01 before running either one. The
+pretrained weights (about 1.3 GB) download automatically when first needed.
+Peak GPU memory is reported on CUDA only.
+
+### Prithvi WxC
+
+Notebooks are in `prithvi-wxc/notebooks/`:
+
+1. [Basic inference](prithvi-wxc/notebooks/01-basic-inference.ipynb) runs
+   zero-shot inference.
+2. [Rollout forecasting](prithvi-wxc/notebooks/02-rollout-forecast.ipynb) runs
+   an autoregressive forecast.
+
+The notebooks download their sample data and weights to `prithvi-wxc/data/`.
+Each uses a different weights file of about 28 GB, so allow about 60 GB of disk
+space to run both. A single forward pass of the full model used about 22 GB of
+memory on Apple silicon.
