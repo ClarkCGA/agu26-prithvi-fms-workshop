@@ -14,6 +14,21 @@ Open the Jupyter URL printed in the terminal, then open a notebook under
 `prithvi-eo/notebooks/`. Notebook 01 explains how to download and prepare the
 HLS Burn Scars dataset before running the examples.
 
-The environment is configured for Linux with CUDA 12.9-enabled PyTorch. GPU
-training requires a compatible NVIDIA driver; the notebooks can also run on
-CPU, but model training will be slower.
+## Supported systems
+
+| System | Pixi platform | PyTorch device |
+| --- | --- | --- |
+| Linux (x86-64) | `linux-64-cuda` | NVIDIA GPU (CUDA) |
+| Windows (x86-64) | `win-64-cuda` | NVIDIA GPU (CUDA) |
+| macOS (Apple silicon) | `osx-arm64` | Apple GPU (MPS) |
+
+Pixi selects the right platform for your machine. Linux and Windows require an
+NVIDIA driver that supports CUDA 12.9 or newer; machines without an NVIDIA GPU
+and Intel Macs are not supported.
+
+The notebooks use the GPU automatically (CUDA, then MPS, then CPU). Peak GPU
+memory is reported on CUDA only.
+
+The macOS environment has been tested by running both notebooks on Apple
+silicon. The Windows environment resolves but has not yet been tested on a
+Windows machine.
