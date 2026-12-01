@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+.pixi/
+data/
+outputs/
+*.egg-info/
+*.tar
+*.tar.sha256
+exported-notebooks/
+exported-outputs/
+**/embeddings/*

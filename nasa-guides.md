@@ -1,3 +1,0 @@
-- [NASA slide template](https://nasa-external-ocomm.box.com/s/dimnkqeew2c6rz39exmc0lzn4rsyco9i)
-- [NASA Style Guide](https://drive.google.com/file/d/1bksC2Wimt8xLlluViLq70QfZQLp3C3cT/view?usp=drive_link )
-- [Code style](https://nasa.github.io/hds-core/?path=/docs/foundations-typography--docs#code)
