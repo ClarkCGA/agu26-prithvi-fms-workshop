@@ -338,19 +338,13 @@ STATUS_LEGEND = {
 }
 HIGHLIGHT = "#00b4d8"
 
-# Fallback strategy pathways and trainable-parameter counts (TerraTorch 1.2.13,
-# results/parameter_counts.json) for the data-free schematic.
+# Strategy pathways for the data-free schematic; its parameter counts come from
+# configs/parameter_counts.json.
 _SCHEMATIC_STATUS = {
     "linear_probe": {"backbone": "frozen", "decoder": "none", "head": "trainable"},
     "frozen_nonlinear": {"backbone": "frozen", "decoder": "trainable", "head": "trainable"},
     "lora": {"backbone": "lora", "decoder": "trainable", "head": "trainable"},
     "full_finetuning": {"backbone": "trainable", "decoder": "trainable", "head": "trainable"},
-}
-_DEFAULT_PARAMETER_COUNTS = {
-    "linear_probe": (2_050, 303_888_386),
-    "frozen_nonlinear": (1_313_026, 305_199_362),
-    "lora": (4_065_538, 307_951_874),
-    "full_finetuning": (305_199_362, 305_199_362),
 }
 
 
@@ -777,20 +771,19 @@ def plot_batch_trace(
     return figure
 
 
-def plot_strategy_schematic(parameter_counts: Mapping[str, Any] | str | Path | None = None) -> Any:
+def plot_strategy_schematic(parameter_counts: Mapping[str, Any] | str | Path) -> Any:
     """Draw the four adaptation strategies as one shared pipeline, coloured by what trains.
 
-    Needs no data or weights. ``parameter_counts`` may be the mapping from
-    ``results/parameter_counts.json`` (or its path); otherwise saved TerraTorch
-    1.2.13 counts are used.
+    Needs no data or weights. ``parameter_counts`` is the mapping from
+    ``configs/parameter_counts.json`` or its path.
     """
 
     if isinstance(parameter_counts, (str, Path)):
         parameter_counts = json.loads(Path(parameter_counts).read_text(encoding="utf-8"))
-    counts = {}
-    for strategy, (trainable, total) in _DEFAULT_PARAMETER_COUNTS.items():
-        saved = (parameter_counts or {}).get(strategy, {})
-        counts[strategy] = (saved.get("trainable_parameters", trainable), saved.get("total_parameters", total))
+    counts = {
+        strategy: (parameter_counts[strategy]["trainable_parameters"], parameter_counts[strategy]["total_parameters"])
+        for strategy in _SCHEMATIC_STATUS
+    }
 
     def human(value: int) -> str:
         return f"{value / 1e6:.2f}M" if value >= 1e6 else f"{value / 1e3:.2f}K" if value >= 1e3 else str(value)

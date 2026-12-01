@@ -230,7 +230,7 @@ def collect_experiment_summaries(
     selected = list(STRATEGY_CONFIGS) if selection == "all" else (
         [selection] if isinstance(selection, str) else list(selection)
     )
-    parameter_summaries = load_parameter_summaries(project_root / "results" / "parameter_counts.json")
+    parameter_summaries = load_parameter_summaries(project_root / "configs" / "parameter_counts.json")
     summaries: list[dict[str, Any]] = []
     curves: dict[str, dict[str, list[dict[str, float]]]] = {}
     for strategy in selected:
