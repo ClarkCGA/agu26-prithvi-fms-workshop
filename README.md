@@ -17,20 +17,26 @@ folder so its notebooks, README, and model-specific code stay together.
 ```text
 .
 ├── prithvi-eo/
+│   ├── configs/
+│   ├── notebooks/
+│   ├── results/
+│   ├── utils/
+│   └── README.md
 ├── prithvi-wxc/
 │   ├── PrithviWxC/
 │   ├── notebooks/
 │   ├── arch_main.png
 │   └── README.md
-├── pyproject.toml
-├── pixi.toml
+├── .gitignore
+├── LICENSE
 ├── pixi.lock
+├── pixi.toml
 └── README.md
 ```
 
-The root `pyproject.toml` keeps package installation metadata at the
-repository root and points to the WxC package inside `prithvi-wxc/`. See the
-model-area README for dependencies, setup, and tutorial-specific instructions.
+The root `pixi.toml` defines one shared environment for all tutorials, and
+`pixi.lock` pins it. See each model-area README for tutorial-specific
+instructions.
 
 ## Run the Prithvi-EO notebooks
 
