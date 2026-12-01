@@ -43,4 +43,4 @@ pytorch = "==2.8.0"
 torchvision = "==0.23.0"
 
 [tasks]
-lab = "jupyter lab --no-browser"
+lab = "jupyter lab"
