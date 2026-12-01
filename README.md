@@ -1,4 +1,38 @@
-# Run the Prithvi-EO notebooks
+# Prithvi Foundation Model Tutorials
+
+This repository brings together tutorials and supporting code for Prithvi
+foundation models. Each model area is organized as a separate top-level
+folder so its notebooks, README, and model-specific code stay together.
+
+## Model areas
+
+- [Prithvi WxC](prithvi-wxc/README.md) — weather and climate model overview,
+  setup instructions, and two hands-on demo notebooks for inference and
+  rollout forecasting.
+- [Prithvi EO](prithvi-eo/README.md) — Earth-observation tutorials for
+  burn-scar mapping and embeddings.
+
+## Repository layout
+
+```text
+.
+├── prithvi-eo/
+├── prithvi-wxc/
+│   ├── PrithviWxC/
+│   ├── notebooks/
+│   ├── arch_main.png
+│   └── README.md
+├── pyproject.toml
+├── pixi.toml
+├── pixi.lock
+└── README.md
+```
+
+The root `pyproject.toml` keeps package installation metadata at the
+repository root and points to the WxC package inside `prithvi-wxc/`. See the
+model-area README for dependencies, setup, and tutorial-specific instructions.
+
+## Run the Prithvi-EO notebooks
 
 The tutorials use [Pixi](https://pixi.sh) to install the pinned project
 environment and launch JupyterLab.
@@ -14,7 +48,7 @@ Open the Jupyter URL printed in the terminal, then open a notebook under
 `prithvi-eo/notebooks/`. Notebook 01 explains how to download and prepare the
 HLS Burn Scars dataset before running the examples.
 
-## Supported systems
+### Supported systems
 
 | System | Pixi platform | PyTorch device |
 | --- | --- | --- |
