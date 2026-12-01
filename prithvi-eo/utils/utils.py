@@ -29,6 +29,16 @@ def set_reproducibility(seed: int = 42) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def default_device() -> str:
+    """Return the best available PyTorch device: CUDA, then Apple MPS, then CPU."""
+
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
 def device_summary() -> dict[str, Any]:
     """Describe the available PyTorch device."""
 
@@ -40,7 +50,7 @@ def device_summary() -> dict[str, Any]:
             "name": torch.cuda.get_device_name(index),
             "memory_gb": round(torch.cuda.get_device_properties(index).total_memory / 2**30, 1),
         }
-    return {"device": "cpu", "cuda": False}
+    return {"device": default_device(), "cuda": False}
 
 
 def instantiate_model(config: Mapping[str, Any]) -> Any:
@@ -91,7 +101,7 @@ def _parameter_component(name: str) -> str:
 def training_batch(config: Mapping[str, Any], root: str | Path | None = None, device: str | None = None) -> dict[str, Any]:
     """Return one augmented, normalized training batch exactly as the task would receive it."""
 
-    selected_device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    selected_device = device or default_device()
     datamodule = instantiate_datamodule(config, root=root)
     datamodule.setup("fit")
     batch = next(iter(datamodule.train_dataloader()))
@@ -314,15 +324,17 @@ def training_step_report(
     config: Mapping[str, Any],
     device: str | None = None,
 ) -> tuple[list[dict[str, Any]], float | None]:
-    """Run one mixed-precision training step and report which parameters received gradients.
+    """Run one training step and report which parameters received gradients.
 
     ``requires_grad`` only says a parameter *may* train. This performs a real
     forward pass, cross-entropy backward pass, and configured-optimizer step, then
     counts per component the parameters whose ``.grad`` exists and is non-zero.
-    Peak GPU memory covers weights, activations, gradients, and optimizer state.
+    The step uses float16 mixed precision on CUDA and full precision elsewhere.
+    Peak GPU memory covers weights, activations, gradients, and optimizer state;
+    it is measured on CUDA only and is ``None`` on other devices.
     """
 
-    selected_device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    selected_device = device or default_device()
     use_cuda = selected_device.startswith("cuda")
     task = task.to(selected_device).train()
     trainable = [parameter for parameter in task.parameters() if parameter.requires_grad]
@@ -373,7 +385,7 @@ def training_step_report(
 def load_checkpoint(path: str | Path, device: str | None = None) -> Any:
     """Load a TerraTorch semantic-segmentation checkpoint for inference."""
 
-    selected_device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    selected_device = device or default_device()
     return SemanticSegmentationTask.load_from_checkpoint(
         str(path), map_location=selected_device
     ).to(selected_device).eval()
@@ -424,7 +436,7 @@ def rgb_from_sample(sample: Mapping[str, Any], rgb_indices: Sequence[int]) -> An
 def predict_sample(task: Any, datamodule: Any, sample: Mapping[str, Any], device: str | None = None) -> Any:
     """Predict a single data-module sample using the same normalization hook."""
 
-    selected_device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    selected_device = device or default_device()
     batch = {key: (value.unsqueeze(0) if hasattr(value, "unsqueeze") else [value]) for key, value in sample.items()}
     batch = _move_to_device(batch, selected_device)
     batch = _apply_datamodule_augmentation(datamodule, batch)

@@ -19,8 +19,8 @@ from utils.config import (
     strategy_config_paths,
 )
 from utils.utils import (
-    _apply_datamodule_augmentation, _move_to_device, instantiate_datamodule,
-    load_checkpoint,
+    _apply_datamodule_augmentation, _move_to_device, default_device,
+    instantiate_datamodule, load_checkpoint,
 )
 
 
@@ -343,7 +343,7 @@ def evaluate_checkpoint(
     that may be reported as final validation or test results.
     """
 
-    selected_device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    selected_device = device or default_device()
     datamodule = instantiate_datamodule(config, root=root)
     datamodule.setup("validate" if split == "val" else "test")
     loader = datamodule.val_dataloader() if split == "val" else datamodule.test_dataloader()

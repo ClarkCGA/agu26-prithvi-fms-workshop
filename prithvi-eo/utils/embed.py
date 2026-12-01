@@ -18,7 +18,7 @@ from sklearn.manifold import TSNE
 
 from utils.config import check_data_paths, find_project_root, resolve_config_path
 from utils.utils import (
-    _apply_datamodule_augmentation, _move_to_device, instantiate_model,
+    _apply_datamodule_augmentation, _move_to_device, default_device, instantiate_model,
 )
 
 
@@ -118,7 +118,7 @@ def collect_token_embeddings(
     are ignored).
     """
 
-    selected_device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    selected_device = device or default_device()
     datamodule.setup("predict")
     task = task.to(selected_device).eval()
     file_ids: list[str] = []
