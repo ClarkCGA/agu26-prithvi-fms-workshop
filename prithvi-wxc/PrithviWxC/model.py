@@ -195,7 +195,7 @@ class MultiheadAttention(nn.Module):
                 x = F.scaled_dot_product_attention(q, k, v, dropout_p=self.dropout)
 
         # x [B, S, C]
-        x = x.transpose(1, 2).view(B, S, C)
+        x = x.transpose(1, 2).reshape(B, S, C)
 
         # x [B, S, C]
         x = self.w_layer(x)
