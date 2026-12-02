@@ -16,7 +16,8 @@ class EpochProgressCallback(Callback):
 
     def on_train_epoch_end(self, trainer: Any, pl_module: Any) -> None:
         if trainer.is_global_zero:
-            print(f"Epoch {trainer.current_epoch + 1}/{trainer.max_epochs} complete")
+            print(f"Epoch {trainer.current_epoch + 1}/{trainer.max_epochs} complete", flush=True)
+
 
 
 class EpochLoggingSemanticSegmentationTask(SemanticSegmentationTask):
