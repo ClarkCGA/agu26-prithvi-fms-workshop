@@ -7,6 +7,7 @@ the computational utilities remain readable and usable in non-graphical jobs.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from pathlib import Path
 import json
 from typing import Any, Mapping, Sequence
@@ -150,20 +151,38 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
 
     figure, axes = plt.subplots(1, 2, figsize=(11, 4))
     found = False
+    missing_epochs = [False, False]
     for strategy, scalars in curves.items():
         label = STRATEGY_LABELS.get(strategy, strategy)
-        for axis, tag, split in (
-            (axes[0], "train/loss", "train"),
-            (axes[1], "val/loss", "validation"),
+        epoch_points = scalars.get("epoch", [])
+        epoch_steps = [point["step"] for point in epoch_points]
+        epoch_values = [point["value"] + 1 for point in epoch_points]
+        for axis_index, (axis, tag, split) in enumerate(
+            (
+                (axes[0], "train/loss", "train"),
+                (axes[1], "val/loss", "validation"),
+            )
         ):
             points = scalars.get(tag, [])
             if points:
-                found = True
-                axis.plot(
-                    range(1, len(points) + 1),
-                    [point["value"] for point in points],
-                    label=label,
-                )
+                epochs = [
+                    bisect_right(epoch_steps, point["step"]) - 1
+                    for point in points
+                ]
+                available = [
+                    (epoch_values[index], point["value"])
+                    for index, point in zip(epochs, points)
+                    if index >= 0
+                ]
+                if available:
+                    found = True
+                    axis.plot(
+                        [epoch for epoch, _ in available],
+                        [value for _, value in available],
+                        label=label,
+                    )
+                if len(available) != len(points):
+                    missing_epochs[axis_index] = True
             axis.set_title(f"{split.title()} loss")
             axis.set_xlabel("epoch")
             axis.set_ylabel("cross-entropy")
@@ -172,12 +191,28 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
         for axis in axes:
             if axis.lines:
                 axis.legend()
+    if found:
+        for axis, missing in zip(axes, missing_epochs):
+            if missing:
+                axis.text(
+                    0.02,
+                    0.98,
+                    "Some loss events lack epoch metadata and were omitted",
+                    ha="left",
+                    va="top",
+                    fontsize=8,
+                    transform=axis.transAxes,
+                )
     else:
-        for axis in axes:
+        for axis, missing in zip(axes, missing_epochs):
             axis.text(
                 0.5,
                 0.5,
-                "No saved loss logs available",
+                (
+                    "Loss events lack epoch metadata"
+                    if missing
+                    else "No saved loss logs available"
+                ),
                 ha="center",
                 va="center",
                 transform=axis.transAxes,
