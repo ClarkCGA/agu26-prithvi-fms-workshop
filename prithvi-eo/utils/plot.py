@@ -146,8 +146,43 @@ def plot_trainable_parameters(summaries: Sequence[Mapping[str, Any]]) -> Any:
     return figure
 
 
+def _loss_by_epoch(
+    scalars: Mapping[str, list[dict[str, float]]],
+    tag: str,
+) -> tuple[list[int], list[float]]:
+    """Return one loss value for each completed epoch.
+
+    Current runs already log ``train/loss`` once per epoch. Older saved runs
+    contain step-sampled training loss, so use validation epoch-end steps to
+    combine those samples into one mean per epoch before plotting them.
+    """
+
+    points = scalars.get(tag, [])
+    if not points:
+        return [], []
+
+    epoch_ends = [point["step"] for point in scalars.get("val/loss", [])]
+    if tag != "train/loss" or not epoch_ends:
+        epochs = list(range(1, len(points) + 1))
+        return epochs, [point["value"] for point in points]
+
+    values: list[float] = []
+    previous_end = -1
+    for epoch_end in epoch_ends:
+        epoch_values = [
+            point["value"]
+            for point in points
+            if previous_end < point["step"] <= epoch_end
+        ]
+        if epoch_values:
+            values.append(float(np.mean(epoch_values)))
+        previous_end = epoch_end
+
+    return list(range(1, len(values) + 1)), values
+
+
 def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]]) -> Any:
-    """Plot available train/validation loss series for all strategies."""
+    """Plot one train/validation loss value per completed epoch."""
 
     figure, axes = plt.subplots(1, 2, figsize=(11, 4))
     found = False
@@ -163,6 +198,7 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
                 (axes[1], "val/loss", "validation"),
             )
         ):
+<<<<<<< Updated upstream
             points = scalars.get(tag, [])
             if points:
                 epochs = [
@@ -183,6 +219,12 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
                     )
                 if len(available) != len(points):
                     missing_epochs[axis_index] = True
+=======
+            epochs, values = _loss_by_epoch(scalars, tag)
+            if values:
+                found = True
+                axis.plot(epochs, values, label=label)
+>>>>>>> Stashed changes
             axis.set_title(f"{split.title()} loss")
             axis.set_xlabel("epoch")
             axis.set_ylabel("cross-entropy")
@@ -191,6 +233,7 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
         for axis in axes:
             if axis.lines:
                 axis.legend()
+<<<<<<< Updated upstream
     if found:
         for axis, missing in zip(axes, missing_epochs):
             if missing:
@@ -203,6 +246,15 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
                     fontsize=8,
                     transform=axis.transAxes,
                 )
+=======
+                final_epoch = max(int(max(line.get_xdata())) for line in axis.lines)
+                axis.set_xlim(1, final_epoch)
+                tick_step = max(1, (final_epoch + 9) // 10)
+                integer_ticks = list(range(tick_step, final_epoch + 1, tick_step))
+                if integer_ticks[-1] != final_epoch:
+                    integer_ticks.append(final_epoch)
+                axis.set_xticks(integer_ticks)
+>>>>>>> Stashed changes
     else:
         for axis, missing in zip(axes, missing_epochs):
             axis.text(
