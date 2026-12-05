@@ -270,8 +270,9 @@ def score_table(forecasts: dict[str, torch.Tensor], truth: torch.Tensor,
                 raise ValueError(metric)
         rows[label] = row
     table = pd.DataFrame(rows).T
-    table.columns = [f"{v} [{VARIABLE_INFO.get(v.partition('_level_')[0], ('', '?'))[1]}]"
-                     for v in table.columns]
+    if metric != "acc":
+        table.columns = [f"{v} [{VARIABLE_INFO.get(v.partition('_level_')[0], ('', '?'))[1]}]"
+                         for v in table.columns]
     return table
 
 
