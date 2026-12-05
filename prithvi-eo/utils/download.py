@@ -61,7 +61,9 @@ def prepare_hls_burn_scars(root: str | Path, *, keep_archive: bool = False) -> P
     for name in SPLITS:
         target = split_dir / f"{name}.txt"
         if not target.is_file() or target.stat().st_size == 0:
-            urllib.request.urlretrieve(SPLIT_URL.format(name=name), target)
+            temporary = target.with_suffix(".txt.part")
+            urllib.request.urlretrieve(SPLIT_URL.format(name=name), temporary)
+            temporary.replace(target)
         count = sum(bool(line.strip()) for line in target.read_text().splitlines())
         print(f"Split {name:>5}: {count} chips")
     return dataset_dir
