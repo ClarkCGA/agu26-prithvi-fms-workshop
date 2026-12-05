@@ -43,7 +43,8 @@ def prepare_hls_burn_scars(root: str | Path, *, keep_archive: bool = False) -> P
     data_dir.mkdir(parents=True, exist_ok=True)
     split_dir.mkdir(parents=True, exist_ok=True)
 
-    if _image_count(data_dir):
+    completion_marker = dataset_dir / ".extracted"
+    if completion_marker.is_file() and _image_count(data_dir):
         print(f"Images already extracted: {_image_count(data_dir)} chips in {data_dir}")
     else:
         print("Downloading the HLS Burn Scars archive (about 2.65 GB)...")
@@ -52,6 +53,7 @@ def prepare_hls_burn_scars(root: str | Path, *, keep_archive: bool = False) -> P
         print("Extracting (about 5.2 GB)...")
         with tarfile.open(archive) as tar:
             tar.extractall(data_dir, filter="data")
+        completion_marker.touch()
         if not keep_archive:
             archive.unlink()
         print(f"Extracted {_image_count(data_dir)} chips into {data_dir}")
