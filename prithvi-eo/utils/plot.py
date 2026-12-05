@@ -198,7 +198,19 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
                 (axes[1], "val/loss", "validation"),
             )
         ):
-            epochs, values = _loss_by_epoch(scalars, tag)
+            if epoch_points:
+                losses_by_epoch: dict[float, list[float]] = {}
+                for point in scalars.get(tag, []):
+                    index = bisect_right(epoch_steps, point["step"]) - 1
+                    if index >= 0:
+                        epoch = epoch_values[index]
+                        losses_by_epoch.setdefault(epoch, []).append(point["value"])
+                epochs = sorted(losses_by_epoch)
+                values = [
+                    float(np.mean(losses_by_epoch[epoch])) for epoch in epochs
+                ]
+            else:
+                epochs, values = _loss_by_epoch(scalars, tag)
             if values:
                 found = True
                 axis.plot(epochs, values, label=label)
