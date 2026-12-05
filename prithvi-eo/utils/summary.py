@@ -391,3 +391,21 @@ def evaluate_checkpoint(
         }
     )
     return result
+
+
+def load_reference_summaries(
+    path: str | Path,
+    selection: str | Sequence[str] = "all",
+) -> list[dict[str, Any]]:
+    """Load the committed reference results (``results/experiment_summaries.json``).
+
+    Used when no local training runs exist, so the comparison sections still
+    show what a full 20-epoch run of every strategy produced. Checkpoint paths
+    in the file point to the original run and are usually absent locally.
+    """
+
+    rows = json.loads(Path(path).read_text(encoding="utf-8"))
+    if selection == "all":
+        return rows
+    wanted = {selection} if isinstance(selection, str) else set(selection)
+    return [row for row in rows if row.get("strategy") in wanted]
