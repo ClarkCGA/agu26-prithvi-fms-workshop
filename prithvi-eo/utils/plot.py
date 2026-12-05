@@ -198,33 +198,22 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
                 (axes[1], "val/loss", "validation"),
             )
         ):
-<<<<<<< Updated upstream
-            points = scalars.get(tag, [])
-            if points:
-                epochs = [
-                    bisect_right(epoch_steps, point["step"]) - 1
-                    for point in points
+            if epoch_points:
+                losses_by_epoch: dict[float, list[float]] = {}
+                for point in scalars.get(tag, []):
+                    index = bisect_right(epoch_steps, point["step"]) - 1
+                    if index >= 0:
+                        epoch = epoch_values[index]
+                        losses_by_epoch.setdefault(epoch, []).append(point["value"])
+                epochs = sorted(losses_by_epoch)
+                values = [
+                    float(np.mean(losses_by_epoch[epoch])) for epoch in epochs
                 ]
-                available = [
-                    (epoch_values[index], point["value"])
-                    for index, point in zip(epochs, points)
-                    if index >= 0
-                ]
-                if available:
-                    found = True
-                    axis.plot(
-                        [epoch for epoch, _ in available],
-                        [value for _, value in available],
-                        label=label,
-                    )
-                if len(available) != len(points):
-                    missing_epochs[axis_index] = True
-=======
-            epochs, values = _loss_by_epoch(scalars, tag)
+            else:
+                epochs, values = _loss_by_epoch(scalars, tag)
             if values:
                 found = True
                 axis.plot(epochs, values, label=label)
->>>>>>> Stashed changes
             axis.set_title(f"{split.title()} loss")
             axis.set_xlabel("epoch")
             axis.set_ylabel("cross-entropy")
@@ -233,20 +222,6 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
         for axis in axes:
             if axis.lines:
                 axis.legend()
-<<<<<<< Updated upstream
-    if found:
-        for axis, missing in zip(axes, missing_epochs):
-            if missing:
-                axis.text(
-                    0.02,
-                    0.98,
-                    "Some loss events lack epoch metadata and were omitted",
-                    ha="left",
-                    va="top",
-                    fontsize=8,
-                    transform=axis.transAxes,
-                )
-=======
                 final_epoch = max(int(max(line.get_xdata())) for line in axis.lines)
                 axis.set_xlim(1, final_epoch)
                 tick_step = max(1, (final_epoch + 9) // 10)
@@ -254,7 +229,6 @@ def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]])
                 if integer_ticks[-1] != final_epoch:
                     integer_ticks.append(final_epoch)
                 axis.set_xticks(integer_ticks)
->>>>>>> Stashed changes
     else:
         for axis, missing in zip(axes, missing_epochs):
             axis.text(

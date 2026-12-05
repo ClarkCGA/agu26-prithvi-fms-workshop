@@ -39,6 +39,18 @@ decoder and head while keeping the pretrained encoder fixed. LoRA trains
 adapter parameters alongside the decoder and head; full fine-tuning updates
 the entire model.
 
+## Set up for Google Colab
+
+If you are working through the exercises in Google Colab, follow the instructions here 
+and workthrough the rest of the set up in the specific notebook. The notebooks cannot be run as standalone uploads: they import the Python
+modules under `utils/` and read the YAML files under `configs/`. Instructions 
+for cloning the repository are provided in the project setup section in [01_prithvi_eo_finetuning](notebooks/01_prithvi_eo_finetuning.ipynb).
+
+1. Open the [fine-tuning notebook in Colab](https://colab.research.google.com/github/ClarkCGA/agu26-prithvi-fms-workshop/blob/add_colab_dev/prithvi-eo/notebooks/01_prithvi_eo_finetuning.ipynb) or the [embeddings notebook in Colab](https://colab.research.google.com/github/ClarkCGA/agu26-prithvi-fms-workshop/blob/add_colab_dev/prithvi-eo/notebooks/02_prithvi_eo_embeddings.ipynb).
+2. Select **Runtime → Change runtime type → Python 3**  and set ***Hardware accelerator → T4 GPU** before installing packages. A T4 GPU is sufficient for the notebook batch sizes; an L4 or A100 will make the optional training runs faster. GPU types, quotas, and session lengths [vary with Colab availability](https://research.google.com/colaboratory/faq.html#resource-limits).
+3. Download the dataset (as part of the notebook). The archive is about 2.65 GB and expands to about 5.2 GB. The pretrained model adds another roughly 1.3 GB when it is first downloaded, and training creates additional checkpoints. Colab's local files disappear when its runtime is recycled, so copy any outputs you want to retain to Google Drive or download them before ending the session.
+
+
 ## Notebooks
 
 ### [01 · Adapt Prithvi-EO for burn-scar mapping](notebooks/01_prithvi_eo_finetuning.ipynb)
