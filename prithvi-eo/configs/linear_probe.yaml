@@ -1,7 +1,8 @@
 # Strategy: freeze Prithvi-EO and train one 1x1 linear segmentation head.
 # Run from the project directory (prithvi-eo/):
-#   terratorch fit -c configs/linear_probe.yaml
+#   python -m terratorch fit -c configs/linear_probe.yaml
 seed_everything: 42
+custom_modules_path: utils
 
 trainer:
   accelerator: auto
@@ -9,8 +10,10 @@ trainer:
   precision: 16-mixed
   max_epochs: 20
   log_every_n_steps: 10
+  enable_progress_bar: false
   default_root_dir: outputs/finetune_linear_probe
   callbacks:
+    - class_path: utils.training.EpochProgressCallback
     - class_path: LearningRateMonitor
       init_args: {logging_interval: epoch}
     - class_path: ModelCheckpoint
@@ -62,7 +65,7 @@ data:
       - class_path: albumentations.pytorch.ToTensorV2
 
 model:
-  class_path: terratorch.tasks.SemanticSegmentationTask
+  class_path: utils.training.EpochLoggingSemanticSegmentationTask
   init_args:
     model_factory: EncoderDecoderFactory
     model_args:

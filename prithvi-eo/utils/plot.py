@@ -7,6 +7,7 @@ the computational utilities remain readable and usable in non-graphical jobs.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from pathlib import Path
 import json
 from typing import Any, Mapping, Sequence
@@ -145,39 +146,99 @@ def plot_trainable_parameters(summaries: Sequence[Mapping[str, Any]]) -> Any:
     return figure
 
 
+def _loss_by_epoch(
+    scalars: Mapping[str, list[dict[str, float]]],
+    tag: str,
+) -> tuple[list[int], list[float]]:
+    """Return one loss value for each completed epoch.
+
+    Current runs already log ``train/loss`` once per epoch. Older saved runs
+    contain step-sampled training loss, so use validation epoch-end steps to
+    combine those samples into one mean per epoch before plotting them.
+    """
+
+    points = scalars.get(tag, [])
+    if not points:
+        return [], []
+
+    epoch_ends = [point["step"] for point in scalars.get("val/loss", [])]
+    if tag != "train/loss" or not epoch_ends:
+        epochs = list(range(1, len(points) + 1))
+        return epochs, [point["value"] for point in points]
+
+    values: list[float] = []
+    previous_end = -1
+    for epoch_end in epoch_ends:
+        epoch_values = [
+            point["value"]
+            for point in points
+            if previous_end < point["step"] <= epoch_end
+        ]
+        if epoch_values:
+            values.append(float(np.mean(epoch_values)))
+        previous_end = epoch_end
+
+    return list(range(1, len(values) + 1)), values
+
+
 def plot_loss_curves(curves: Mapping[str, Mapping[str, list[dict[str, float]]]]) -> Any:
-    """Plot available train/validation loss series for all strategies."""
+    """Plot one train/validation loss value per completed epoch."""
 
     figure, axes = plt.subplots(1, 2, figsize=(11, 4))
     found = False
+    missing_epochs = [False, False]
     for strategy, scalars in curves.items():
         label = STRATEGY_LABELS.get(strategy, strategy)
-        for axis, tag, split in (
-            (axes[0], "train/loss", "train"),
-            (axes[1], "val/loss", "validation"),
+        epoch_points = scalars.get("epoch", [])
+        epoch_steps = [point["step"] for point in epoch_points]
+        epoch_values = [point["value"] + 1 for point in epoch_points]
+        for axis_index, (axis, tag, split) in enumerate(
+            (
+                (axes[0], "train/loss", "train"),
+                (axes[1], "val/loss", "validation"),
+            )
         ):
-            points = scalars.get(tag, [])
-            if points:
+            if epoch_points:
+                losses_by_epoch: dict[float, list[float]] = {}
+                for point in scalars.get(tag, []):
+                    index = bisect_right(epoch_steps, point["step"]) - 1
+                    if index >= 0:
+                        epoch = epoch_values[index]
+                        losses_by_epoch.setdefault(epoch, []).append(point["value"])
+                epochs = sorted(losses_by_epoch)
+                values = [
+                    float(np.mean(losses_by_epoch[epoch])) for epoch in epochs
+                ]
+            else:
+                epochs, values = _loss_by_epoch(scalars, tag)
+            if values:
                 found = True
-                axis.plot(
-                    [point["step"] for point in points],
-                    [point["value"] for point in points],
-                    label=label,
-                )
+                axis.plot(epochs, values, label=label)
             axis.set_title(f"{split.title()} loss")
-            axis.set_xlabel("logged training step")
+            axis.set_xlabel("epoch")
             axis.set_ylabel("cross-entropy")
             axis.grid(alpha=0.25)
     if found:
         for axis in axes:
             if axis.lines:
                 axis.legend()
+                final_epoch = max(int(max(line.get_xdata())) for line in axis.lines)
+                axis.set_xlim(1, final_epoch)
+                tick_step = max(1, (final_epoch + 9) // 10)
+                integer_ticks = list(range(tick_step, final_epoch + 1, tick_step))
+                if integer_ticks[-1] != final_epoch:
+                    integer_ticks.append(final_epoch)
+                axis.set_xticks(integer_ticks)
     else:
-        for axis in axes:
+        for axis, missing in zip(axes, missing_epochs):
             axis.text(
                 0.5,
                 0.5,
-                "No saved loss logs available",
+                (
+                    "Loss events lack epoch metadata"
+                    if missing
+                    else "No saved loss logs available"
+                ),
                 ha="center",
                 va="center",
                 transform=axis.transAxes,

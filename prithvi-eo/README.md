@@ -39,21 +39,44 @@ decoder and head while keeping the pretrained encoder fixed. LoRA trains
 adapter parameters alongside the decoder and head; full fine-tuning updates
 the entire model.
 
+## Run locally
+
+Follow the [repository README](../README.md): run `pixi install`, download the
+dataset with `pixi run download-eo`, and start JupyterLab with `pixi run lab`.
+The notebooks find this folder from wherever Jupyter was started.
+
+## Set up for Google Colab
+
+The notebooks import the Python modules under `utils/` and read the YAML files
+under `configs/`, so they cannot run as standalone uploads. When opened in
+Colab, the first code cell of each notebook clones this repository and
+installs the extra packages; outside Colab, that cell does nothing.
+
+1. Open the [fine-tuning notebook in Colab](https://colab.research.google.com/github/ClarkCGA/agu26-prithvi-fms-workshop/blob/main/prithvi-eo/notebooks/01_prithvi_eo_finetuning.ipynb) or the [embeddings notebook in Colab](https://colab.research.google.com/github/ClarkCGA/agu26-prithvi-fms-workshop/blob/main/prithvi-eo/notebooks/02_prithvi_eo_embeddings.ipynb).
+2. Choose **Runtime → Change runtime type**, then select a **T4 GPU** hardware accelerator *before* running any cell. A T4 is enough for the notebook batch sizes; an L4 or A100 makes the optional training runs faster. GPU types, quotas and session lengths [vary with Colab availability](https://research.google.com/colaboratory/faq.html#resource-limits).
+3. Run the cells in order. The dataset download (about 2.65 GB, expanding to about 5.2 GB) runs inside the notebook. The pretrained model adds about 1.3 GB when it is first used, and training creates extra checkpoints.
+4. Colab's local files disappear when the runtime is recycled. Copy any outputs you want to keep to Google Drive, or download them, before ending the session.
+
 ## Notebooks
 
 ### [01 · Adapt Prithvi-EO for burn-scar mapping](notebooks/01_prithvi_eo_finetuning.ipynb)
 
-Prepare the public HLS Burn Scars dataset and train a two-class segmentation
-model with the four adaptation strategies above. Compare trainable parameter
-counts, validation metrics, predictions, and training cost; the notebook also
-demonstrates exporting a georeferenced prediction.
+Prepare the public HLS Burn Scars dataset, see why the infrared bands matter
+for burn mapping, and train a two-class segmentation model with the four
+adaptation strategies above. Compare trainable parameter counts, gradients,
+validation metrics, predictions and training cost. Training is optional: with
+the default settings, the comparison sections show the saved reference
+results in `results/`. A five-epoch run of one strategy fits in a workshop
+session, and your own runs are written to `outputs/`.
 
 ### [02 · Explore Prithvi-EO embeddings](notebooks/02_prithvi_eo_embeddings.ipynb)
 
 Visualize the multispectral input, extract mean-pooled image embeddings, and
 inspect CLS-token and patch-token representations. The notebook validates the
-exported features and uses t-SNE to explore how representations relate to
-burned-area fractions.
+exported features, uses t-SNE to explore how representations relate to
+burned-area fractions, retrieves similar chips by cosine similarity, and tests
+with a cross-validated probe whether the embeddings predict burn fraction
+better than simple band averages.
 
 ## References
 
