@@ -39,33 +39,44 @@ decoder and head while keeping the pretrained encoder fixed. LoRA trains
 adapter parameters alongside the decoder and head; full fine-tuning updates
 the entire model.
 
+## Run locally
+
+Follow the [repository README](../README.md): run `pixi install`, download the
+dataset with `pixi run download-eo`, and start JupyterLab with `pixi run lab`.
+The notebooks find this folder from wherever Jupyter was started.
+
 ## Set up for Google Colab
 
-If you are working through the exercises in Google Colab, follow the instructions here 
-and workthrough the rest of the set up in the specific notebook. The notebooks cannot be run as standalone uploads: they import the Python
-modules under `utils/` and read the YAML files under `configs/`. Instructions 
-for cloning the repository are provided in the project setup section in [01_prithvi_eo_finetuning](notebooks/01_prithvi_eo_finetuning.ipynb).
+The notebooks import the Python modules under `utils/` and read the YAML files
+under `configs/`, so they cannot run as standalone uploads. When opened in
+Colab, the first code cell of each notebook clones this repository and
+installs the extra packages; outside Colab, that cell does nothing.
 
-1. Open the [fine-tuning notebook in Colab](https://colab.research.google.com/github/ClarkCGA/agu26-prithvi-fms-workshop/blob/add_colab_dev/prithvi-eo/notebooks/01_prithvi_eo_finetuning.ipynb) or the [embeddings notebook in Colab](https://colab.research.google.com/github/ClarkCGA/agu26-prithvi-fms-workshop/blob/add_colab_dev/prithvi-eo/notebooks/02_prithvi_eo_embeddings.ipynb).
-2. Select **Runtime → Change runtime type → Python 3**  and set ***Hardware accelerator → T4 GPU** before installing packages. A T4 GPU is sufficient for the notebook batch sizes; an L4 or A100 will make the optional training runs faster. GPU types, quotas, and session lengths [vary with Colab availability](https://research.google.com/colaboratory/faq.html#resource-limits).
-3. Download the dataset (as part of the notebook). The archive is about 2.65 GB and expands to about 5.2 GB. The pretrained model adds another roughly 1.3 GB when it is first downloaded, and training creates additional checkpoints. Colab's local files disappear when its runtime is recycled, so copy any outputs you want to retain to Google Drive or download them before ending the session.
-
+1. Open the [fine-tuning notebook in Colab](https://colab.research.google.com/github/ClarkCGA/agu26-prithvi-fms-workshop/blob/main/prithvi-eo/notebooks/01_prithvi_eo_finetuning.ipynb) or the [embeddings notebook in Colab](https://colab.research.google.com/github/ClarkCGA/agu26-prithvi-fms-workshop/blob/main/prithvi-eo/notebooks/02_prithvi_eo_embeddings.ipynb).
+2. Choose **Runtime → Change runtime type**, then select a **T4 GPU** hardware accelerator *before* running any cell. A T4 is enough for the notebook batch sizes; an L4 or A100 makes the optional training runs faster. GPU types, quotas and session lengths [vary with Colab availability](https://research.google.com/colaboratory/faq.html#resource-limits).
+3. Run the cells in order. The dataset download (about 2.65 GB, expanding to about 5.2 GB) runs inside the notebook. The pretrained model adds about 1.3 GB when it is first used, and training creates extra checkpoints.
+4. Colab's local files disappear when the runtime is recycled. Copy any outputs you want to keep to Google Drive, or download them, before ending the session.
 
 ## Notebooks
 
 ### [01 · Adapt Prithvi-EO for burn-scar mapping](notebooks/01_prithvi_eo_finetuning.ipynb)
 
-Prepare the public HLS Burn Scars dataset and train a two-class segmentation
-model with the four adaptation strategies above. Compare trainable parameter
-counts, validation metrics, predictions, and training cost; the notebook also
-demonstrates exporting a georeferenced prediction.
+Prepare the public HLS Burn Scars dataset, see why the infrared bands matter
+for burn mapping, and train a two-class segmentation model with the four
+adaptation strategies above. Compare trainable parameter counts, gradients,
+validation metrics, predictions and training cost. Training is optional: with
+the default settings, the comparison sections show the saved reference
+results in `results/`. A five-epoch run of one strategy fits in a workshop
+session, and your own runs are written to `outputs/`.
 
 ### [02 · Explore Prithvi-EO embeddings](notebooks/02_prithvi_eo_embeddings.ipynb)
 
 Visualize the multispectral input, extract mean-pooled image embeddings, and
 inspect CLS-token and patch-token representations. The notebook validates the
-exported features and uses t-SNE to explore how representations relate to
-burned-area fractions.
+exported features, uses t-SNE to explore how representations relate to
+burned-area fractions, retrieves similar chips by cosine similarity, and tests
+with a cross-validated probe whether the embeddings predict burn fraction
+better than simple band averages.
 
 ## References
 

@@ -51,3 +51,6 @@ torchvision = "==0.23.0"
 
 [tasks]
 lab = "jupyter lab"
+# Pre-workshop downloads (safe to re-run; finished files are skipped)
+download-eo = "python prithvi-eo/utils/download.py"
+download-wxc = "python prithvi-wxc/download_data.py"

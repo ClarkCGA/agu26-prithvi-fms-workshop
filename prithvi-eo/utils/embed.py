@@ -313,3 +313,48 @@ def save_tsne_artifacts(
     frame.to_csv(coordinate_path, index=False)
     settings_path.write_text(json.dumps(result.settings, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     return coordinate_path, settings_path
+
+
+def read_center_crop(
+    file_id: str,
+    data_root: str | Path,
+    crop_size: tuple[int, int],
+    *,
+    image_suffix: str = "_merged",
+) -> np.ndarray:
+    """Read the reflectance centre crop (bands × H × W) that produced an embedding."""
+
+    matches = list(Path(data_root).glob(f"**/{Path(str(file_id)).name}.tif"))
+    if not matches:
+        stem = Path(str(file_id)).name.removesuffix(image_suffix)
+        matches = list(Path(data_root).glob(f"**/{stem}{image_suffix}.tif"))
+    with rasterio.open(matches[0]) as source:
+        image = source.read().astype(np.float32)
+    height, width = crop_size
+    top, left = (image.shape[1] - height) // 2, (image.shape[2] - width) // 2
+    return image[:, top:top + height, left:left + width]
+
+
+def chip_band_means(
+    file_ids: Sequence[str],
+    data_root: str | Path,
+    crop_size: tuple[int, int],
+) -> np.ndarray:
+    """Mean reflectance of every band in each chip's centre crop (n_chips × bands).
+
+    A simple, non-learned summary of each chip, useful as a baseline for
+    comparing against learned embeddings.
+    """
+
+    return np.stack([read_center_crop(file_id, data_root, crop_size).mean(axis=(1, 2))
+                     for file_id in file_ids])
+
+
+def cosine_neighbours(embeddings: np.ndarray, query_index: int, k: int = 5) -> tuple[np.ndarray, np.ndarray]:
+    """Indices and cosine similarities of the ``k`` nearest chips (query excluded)."""
+
+    matrix = np.asarray(embeddings, dtype=np.float64)
+    unit = matrix / np.linalg.norm(matrix, axis=1, keepdims=True)
+    similarity = unit @ unit[query_index]
+    order = [i for i in np.argsort(-similarity) if i != query_index][:k]
+    return np.array(order), similarity[order]
